@@ -122,19 +122,15 @@
         <span class="name" id="mobile-enable-label">{t("settings.mobile.enable")}</span>
         <span class="dim small">{t("settings.mobile.enableHint")}</span>
       </span>
-      <div class="segmented" role="radiogroup" aria-labelledby="mobile-enable-label">
-        {#each [true, false] as on (on)}
-          <button
-            class="chip"
-            role="radio"
-            disabled={busy}
-            aria-checked={(status?.enabled ?? app.settings.mobileServer?.enabled ?? false) === on}
-            onclick={() => toggleEnabled(on)}
-          >
-            {on ? t("common.on") : t("common.off")}
-          </button>
-        {/each}
-      </div>
+      <input
+        type="checkbox"
+        role="switch"
+        class="switch"
+        aria-labelledby="mobile-enable-label"
+        disabled={busy}
+        checked={status?.enabled ?? app.settings.mobileServer?.enabled ?? false}
+        onchange={(e) => toggleEnabled(e.currentTarget.checked)}
+      />
     </div>
 
     <!-- Live Status & LAN Address -->
@@ -173,7 +169,7 @@
       </span>
 
       {#if status?.running}
-        <button class="btn small" disabled={generatingQr} onclick={generateQr}>
+        <button class="btn primary small" disabled={generatingQr} onclick={generateQr}>
           {qr ? t("settings.mobile.regenerateQr") : t("settings.mobile.pairButton")}
         </button>
       {/if}
@@ -189,7 +185,7 @@
       <div class="port-controls">
         <input
           id="mobile-port-input"
-          class="port-input mono"
+          class="num mono"
           type="number"
           min="1024"
           max="65535"
@@ -390,79 +386,77 @@
     color: var(--warn);
   }
 
-  .segmented {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: 10px;
-    background: rgb(255 255 255 / 0.04);
-    border: 1px solid var(--hairline);
-    gap: 2px;
-  }
-
-  .chip {
-    border: 0;
-    background: transparent;
-    color: var(--ink-2);
-    font-size: 12.5px;
-    font-weight: 500;
-    padding: 5px 12px;
-    border-radius: 7px;
-    cursor: pointer;
-  }
-
-  .chip[aria-checked="true"] {
-    background: var(--soft-active);
-    color: var(--ink);
-  }
-
-  .chip:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
   .port-controls {
     display: flex;
     align-items: center;
     gap: 8px;
   }
 
-  .port-input {
-    width: 96px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--hairline);
-    background: rgb(0 0 0 / 0.35);
-    color: var(--ink);
-    font-size: 13px;
-  }
-
-  .btn {
-    border: 1px solid var(--hairline);
-    background: var(--soft-hover);
-    color: var(--ink);
-    border-radius: 9px;
-    padding: 7px 13px;
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .btn:hover:not(:disabled) {
+  /* Pill switch (matches SettingsView). */
+  .switch {
+    appearance: none;
+    position: relative;
+    width: 46px;
+    height: 28px;
+    padding: 0;
+    border-radius: var(--r-pill);
     background: var(--soft-active);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    cursor: pointer;
+    flex: none;
   }
-
-  .btn:disabled {
-    opacity: 0.5;
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ink-2);
+    transition:
+      transform var(--dur-med) var(--ease-spring),
+      background var(--dur-fast) var(--ease-standard);
+  }
+  .switch:checked {
+    background: var(--ink);
+  }
+  .switch:checked::after {
+    transform: translateX(18px);
+    background: #050506;
+  }
+  .switch:disabled {
+    opacity: 0.45;
     cursor: default;
   }
+  section.reduced .switch::after {
+    transition: none;
+  }
 
+  /* Number input (matches SettingsView). */
+  .num {
+    width: 96px;
+    background: rgb(0 0 0 / 0.25);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-small);
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+
+  /* Global pill .btn modifiers that app.css does not define. */
   .btn.ghost {
     background: transparent;
   }
-
+  .btn.ghost:hover:not(:disabled) {
+    background: var(--soft-hover);
+  }
   .btn.danger {
     color: var(--error);
-    border-color: rgb(255 138 128 / 0.25);
+  }
+  .btn.danger:hover:not(:disabled) {
+    background: rgb(255 138 128 / 0.12);
   }
 
   .qr-panel {
@@ -569,7 +563,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dot {
+    .dot,
+    .switch::after {
       transition: none;
     }
   }

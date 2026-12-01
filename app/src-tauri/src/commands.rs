@@ -1454,6 +1454,48 @@ pub async fn reveal_in_folder(path: String) -> AppResult<()> {
     Ok(())
 }
 
+const ALLOWED_EXTERNAL_URLS: &[&str] = &[
+    "https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases",
+];
+
+fn validate_external_url(url: &str) -> AppResult<&str> {
+    let trimmed = url.trim();
+    if ALLOWED_EXTERNAL_URLS.contains(&trimmed) {
+        Ok(trimmed)
+    } else {
+        Err(AppError(format!("URL is not allowlisted: {trimmed}")))
+    }
+}
+
+/// Opens an allowlisted external `https://` URL in the user's default browser.
+#[tauri::command]
+#[specta::specta]
+pub async fn open_external_url(url: String) -> AppResult<()> {
+    let target = validate_external_url(&url)?;
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", target])
+            .spawn()
+            .map_err(|e| AppError(format!("cannot open browser: {e}")))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(target)
+            .spawn()
+            .map_err(|e| AppError(format!("cannot open browser: {e}")))?;
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(target)
+            .spawn()
+            .map_err(|e| AppError(format!("cannot open browser: {e}")))?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1489,5 +1531,27 @@ mod tests {
         let collected = collect_audio_paths(&[f1.clone(), dir.clone(), txt], 10);
         assert_eq!(collected, vec![f1, f2]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn validate_external_url_allows_only_allowlisted_targets() {
+        let releases = "https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases";
+        assert_eq!(validate_external_url(releases).unwrap(), releases);
+        assert_eq!(
+            validate_external_url("  https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases\n")
+                .unwrap(),
+            releases
+        );
+
+        for rejected in [
+            "",
+            "http://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases",
+            "https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases/evil",
+            "https://example.com",
+            "file:///C:/Windows/System32/calc.exe",
+            "javascript:alert(1)",
+        ] {
+            assert!(validate_external_url(rejected).is_err(), "expected err for {rejected}");
+        }
     }
 }

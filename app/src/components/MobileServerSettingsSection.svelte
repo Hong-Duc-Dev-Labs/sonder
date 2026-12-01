@@ -10,6 +10,9 @@
   import { reducedMotion } from "../lib/motion";
   import Icon from "./Icon.svelte";
 
+  const MOBILE_RELEASES_URL =
+    "https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases";
+
   let status = $state<MobileServerStatus | null>(null);
   let busy = $state(false);
   let portDraft = $state("48210");
@@ -106,6 +109,10 @@
   function formatDate(unixSec: number): string {
     if (!unixSec) return "";
     return new Date(unixSec * 1000).toLocaleDateString();
+  }
+
+  async function openMobileReleases() {
+    await app.run(commands.openExternalUrl(MOBILE_RELEASES_URL));
   }
 </script>
 
@@ -240,6 +247,19 @@
         </div>
       </div>
     {/if}
+
+    <!-- Companion App Download -->
+    <div class="row">
+      <span class="icon"><Icon name="download" size={18} /></span>
+      <span class="info">
+        <span class="name">{t("settings.mobile.downloadTitle")}</span>
+        <span class="dim small">{t("settings.mobile.downloadHint")}</span>
+        <span class="dim tiny mono">{MOBILE_RELEASES_URL}</span>
+      </span>
+      <button class="btn small" type="button" onclick={openMobileReleases}>
+        {t("settings.mobile.downloadButton")}
+      </button>
+    </div>
 
     <!-- Paired Devices -->
     <div class="devices-block">

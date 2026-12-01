@@ -226,7 +226,7 @@ cargo run --release -p sonder-cli -- check track.flac --json      # the full rep
 
 ## Mobile Companion
 
-Sonder Desktop ships a LAN lossless streaming server over HTTPS (`crates/sonder-server`). The Android companion app lives in its own repository: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile).
+Sonder Desktop ships a LAN lossless streaming server over HTTPS (`crates/sonder-server`). The Android companion app lives in its own repository: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile) — download the APK directly from [GitHub Releases](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases).
 
 1. In Sonder Desktop, open `Settings → Mobile Streaming` and enable library streaming (default port `48210`).
 2. Click **Pair Android device** to show a one-time QR code (valid for 5 minutes) carrying the TLS certificate SHA-256 fingerprint.

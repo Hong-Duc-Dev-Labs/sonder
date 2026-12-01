@@ -850,6 +850,10 @@ export const en = {
   "settings.mobile.pairedOn": "Paired {date}",
   "settings.mobile.revoke": "Revoke",
   "settings.mobile.deviceRevoked": "Revoked access for {name}.",
+  "settings.mobile.downloadTitle": "Sonder Mobile (Android)",
+  "settings.mobile.downloadHint":
+    "Download the companion APK from GitHub Releases to pair and stream over LAN.",
+  "settings.mobile.downloadButton": "Download APK",
 } satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

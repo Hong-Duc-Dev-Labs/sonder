@@ -124,6 +124,7 @@ fn bindings() -> Builder<tauri::Wry> {
             commands::lyrics_get_path,
             commands::player_open_paths,
             commands::reveal_in_folder,
+            commands::open_external_url,
             gdrive::gdrive_status,
             gdrive::gdrive_save_config,
             gdrive::gdrive_save_api_key,

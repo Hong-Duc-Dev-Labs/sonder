@@ -99,7 +99,7 @@ cargo run --release -p sonder-cli -- check track.flac --json      # Xuất báo 
 
 ## Ứng dụng di động đồng hành (Mobile Companion)
 
-Sonder Desktop tích hợp máy chủ truyền phát lossless qua HTTPS trong mạng LAN (`crates/sonder-server`). Ứng dụng Android đồng hành được phát triển ở repository riêng: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile).
+Sonder Desktop tích hợp máy chủ truyền phát lossless qua HTTPS trong mạng LAN (`crates/sonder-server`). Ứng dụng Android đồng hành được phát triển ở repository riêng: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile) — tải bản cài đặt APK trực tiếp tại [GitHub Releases](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases).
 
 1. Trên Sonder Desktop, mở `Settings → Mobile Streaming` và bật truyền phát thư viện (cổng mặc định `48210`).
 2. Nhấn **Pair Android device** để hiển thị mã QR dùng một lần (hiệu lực 5 phút) kèm dấu vân tay chứng chỉ TLS SHA-256.

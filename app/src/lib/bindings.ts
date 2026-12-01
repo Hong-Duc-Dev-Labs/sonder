@@ -225,6 +225,8 @@ export const commands = {
 	playerOpenPaths: (paths: string[]) => __TAURI_INVOKE<number>("player_open_paths", { paths }),
 	/**  Opens the system file manager highlighting `path`. */
 	revealInFolder: (path: string) => __TAURI_INVOKE<null>("reveal_in_folder", { path }),
+	/**  Opens an allowlisted external `https://` URL in the user's default browser. */
+	openExternalUrl: (url: string) => __TAURI_INVOKE<null>("open_external_url", { url }),
 	gdriveStatus: () => __TAURI_INVOKE<GdriveStatus>("gdrive_status"),
 	gdriveSaveConfig: (clientId: string, clientSecret: string | null) => __TAURI_INVOKE<GdriveStatus>("gdrive_save_config", { clientId, clientSecret }),
 	gdriveSaveApiKey: (apiKey: string) => __TAURI_INVOKE<GdriveStatus>("gdrive_save_api_key", { apiKey }),

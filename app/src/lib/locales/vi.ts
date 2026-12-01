@@ -852,4 +852,8 @@ export const vi: Record<MessageKey, Message> = {
   "settings.mobile.pairedOn": "Ghép nối ngày {date}",
   "settings.mobile.revoke": "Thu hồi",
   "settings.mobile.deviceRevoked": "Đã thu hồi quyền truy cập của {name}.",
+  "settings.mobile.downloadTitle": "Sonder Mobile (Android)",
+  "settings.mobile.downloadHint":
+    "Tải file APK ứng dụng đồng hành từ GitHub Releases để ghép nối và phát nhạc qua mạng LAN.",
+  "settings.mobile.downloadButton": "Tải APK",
 };

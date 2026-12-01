@@ -484,6 +484,7 @@ impl SettingsStore {
 
     /// Reads the settings; a missing file gives the defaults. A file that does not parse is
     /// moved aside (so the next save does not destroy it) and the defaults are used.
+    #[cfg(test)]
     pub fn load(&self) -> Settings {
         self.load_with_meta().settings
     }
@@ -600,7 +601,11 @@ mod tests {
             false
         ));
         assert!(legacy.settings.onboarding_completed);
-        assert!(!legacy.settings.migrate_onboarding_for_existing_user(true, false, true));
+        assert!(
+            !legacy
+                .settings
+                .migrate_onboarding_for_existing_user(true, false, true)
+        );
 
         // 4. Fresh user who interacted with Step 1 (persisted onboardingCompleted = false) and
         //    added a folder in Step 2 before quitting -> must NOT auto-complete.

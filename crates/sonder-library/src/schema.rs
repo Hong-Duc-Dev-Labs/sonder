@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 
 use crate::LibraryError;
 
@@ -32,6 +32,22 @@ pub(crate) fn open(path: &Path) -> Result<Connection, LibraryError> {
     let mut conn = Connection::open(path)?;
     configure(&conn)?;
     migrate(&mut conn, path, existed)?;
+    Ok(conn)
+}
+
+/// Opens an existing library database in read-only mode without running migrations or
+/// changing WAL/journal settings.
+pub(crate) fn open_read_only(path: &Path) -> Result<Connection, LibraryError> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(path, flags)?;
+    conn.busy_timeout(Duration::from_secs(10))?;
+    let version: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version > SCHEMA_VERSION {
+        return Err(LibraryError::SchemaTooNew {
+            found: version,
+            supported: SCHEMA_VERSION,
+        });
+    }
     Ok(conn)
 }
 
@@ -254,7 +270,10 @@ mod tests {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .unwrap();
-        assert_eq!((auth_mode.as_str(), remote_kind.as_str()), ("oauth", "folder"));
+        assert_eq!(
+            (auth_mode.as_str(), remote_kind.as_str()),
+            ("oauth", "folder")
+        );
 
         // Verify tracks.remote_auth_mode is also present and queryable.
         let count: i64 = conn
@@ -265,5 +284,25 @@ mod tests {
             )
             .unwrap();
         assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn open_read_only_reads_existing_and_refuses_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.db");
+        drop(open(&path).unwrap());
+
+        let ro = open_read_only(&path).unwrap();
+        let version: u32 = ro
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        assert!(
+            ro.execute(
+                "INSERT INTO playlists (name, created_at, updated_at) VALUES ('ro', 0, 0)",
+                []
+            )
+            .is_err()
+        );
     }
 }

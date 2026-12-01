@@ -6,25 +6,21 @@
 
 use std::borrow::Cow;
 
-use sonder_library::{ArtCache, THUMB_SIZES};
+use sonder_library::ArtCache;
 use tauri::http::{Request, Response, StatusCode, header};
 
 pub const SCHEME: &str = "sonder-art";
 
 /// Thumbnail file for a request path, or `None` when the path is not a well-formed art URL.
-/// Only hex hashes and known sizes are accepted, so a request can never leave the cache.
+/// Only lowercase hex hashes and known sizes are accepted, so a request can never leave the cache.
 pub fn thumbnail_for(cache: &ArtCache, path: &str) -> Option<std::path::PathBuf> {
     let mut parts = path.trim_start_matches('/').split('/');
     let (hash, size) = (parts.next()?, parts.next()?);
-    if parts.next().is_some()
-        || hash.len() < 16
-        || hash.len() > 128
-        || !hash.bytes().all(|b| b.is_ascii_hexdigit())
-    {
+    if parts.next().is_some() {
         return None;
     }
-    let size: u32 = size.parse().ok().filter(|s| THUMB_SIZES.contains(s))?;
-    Some(cache.thumbnail_path(hash, size))
+    let size: u32 = size.parse().ok()?;
+    cache.validated_thumbnail_path(hash, size)
 }
 
 pub fn respond(cache: &ArtCache, request: &Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {

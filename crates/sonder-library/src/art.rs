@@ -132,6 +132,18 @@ impl ArtCache {
         self.dir.join(shard).join(format!("{hash}-{size}.jpg"))
     }
 
+    /// Traversal-safe thumbnail path: enforces 16..=128 ASCII lowercase hex characters for
+    /// `hash` and checks `size` against [`THUMB_SIZES`].
+    pub fn validated_thumbnail_path(&self, hash: &str, size: u32) -> Option<PathBuf> {
+        if !(16..=128).contains(&hash.len())
+            || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            || !THUMB_SIZES.contains(&size)
+        {
+            return None;
+        }
+        Some(self.thumbnail_path(hash, size))
+    }
+
     fn has_all_thumbnails(&self, hash: &str) -> bool {
         THUMB_SIZES
             .iter()
@@ -373,6 +385,31 @@ mod tests {
         assert_eq!(
             folder_image(dir.path()),
             Some(dir.path().join("cover.jpeg"))
+        );
+    }
+
+    #[test]
+    fn validated_thumbnail_path_enforces_hex_and_sizes() {
+        let cache = ArtCache::new("cache");
+        let valid = "0123456789abcdef0123456789abcdef";
+        assert_eq!(
+            cache.validated_thumbnail_path(valid, 300),
+            Some(cache.thumbnail_path(valid, 300))
+        );
+        assert_eq!(
+            cache.validated_thumbnail_path(valid, 1000),
+            Some(cache.thumbnail_path(valid, 1000))
+        );
+        // Reject uppercase, wrong length, invalid size, traversal.
+        assert_eq!(
+            cache.validated_thumbnail_path("0123456789ABCDEF0123456789ABCDEF", 300),
+            None
+        );
+        assert_eq!(cache.validated_thumbnail_path("0123456789abcde", 300), None);
+        assert_eq!(cache.validated_thumbnail_path(valid, 512), None);
+        assert_eq!(
+            cache.validated_thumbnail_path("../../etc/passwd0000", 300),
+            None
         );
     }
 }

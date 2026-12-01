@@ -134,6 +134,18 @@ impl Library {
         })
     }
 
+    /// Opens an existing database at `db_path` in read-only mode (never runs migrations or
+    /// mutates WAL) and uses `art_dir` for cover thumbnails.
+    pub fn open_read_only(
+        db_path: impl AsRef<Path>,
+        art_dir: impl Into<PathBuf>,
+    ) -> Result<Self, LibraryError> {
+        Ok(Library {
+            conn: schema::open_read_only(db_path.as_ref())?,
+            art: ArtCache::new(art_dir),
+        })
+    }
+
     pub fn art_cache(&self) -> &ArtCache {
         &self.art
     }

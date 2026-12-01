@@ -1,13 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2a2f45"/>
-      <stop offset="1" stop-color="#0f1220"/>
+    <linearGradient id="vinyl-grad" gradientUnits="userSpaceOnUse" x1="78" y1="22" x2="30" y2="86">
+      <stop offset="0" stop-color="#E8E6FF"/>
+      <stop offset="0.45" stop-color="#B8A4FF"/>
+      <stop offset="1" stop-color="#5E46B8"/>
+    </linearGradient>
+    <linearGradient id="glass-grad" gradientUnits="userSpaceOnUse" x1="54" y1="22" x2="54" y2="86">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.302"/>
+      <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#g)"/>
-  <circle cx="512" cy="512" r="300" fill="none" stroke="#e8b04a" stroke-width="28" opacity="0.35"/>
-  <circle cx="512" cy="512" r="215" fill="none" stroke="#e8b04a" stroke-width="28" opacity="0.6"/>
-  <circle cx="512" cy="512" r="130" fill="none" stroke="#e8b04a" stroke-width="28"/>
-  <circle cx="512" cy="512" r="44" fill="#e8b04a"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#09090E"/>
+  <g transform="translate(512 512) scale(12.444444) translate(-54 -54)">
+    <g transform="translate(5.94 5.94) scale(0.89)">
+      <path d="M54,20 A34,34 0 1,0 54,88 A34,34 0 1,0 54,20 Z M54,46 A8,8 0 1,1 54,62 A8,8 0 1,1 54,46 Z" fill="url(#vinyl-grad)" fill-rule="evenodd"/>
+      <path d="M54,24 A30,30 0 1,0 54,84 A30,30 0 1,0 54,24 Z M54,32 A22,22 0 1,1 54,76 A22,22 0 1,1 54,32 Z" fill="url(#glass-grad)" fill-rule="evenodd"/>
+      <path d="M24.5,38.5 A33,33 0 0,0 24.5,69.5" fill="none" stroke="#DFE0FF" stroke-opacity="0.8" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M83.5,38.5 A33,33 0 0,1 83.5,69.5" fill="none" stroke="#DFE0FF" stroke-opacity="0.8" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M79,25 A4,4 0 1,0 79,33 A4,4 0 1,0 79,25 Z" fill="#F4F4F6"/>
+      <path d="M78,31 L71,52 L64,58" fill="none" stroke="#F4F4F6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
 </svg>

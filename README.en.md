@@ -46,7 +46,7 @@ verified, not assumed.
 
 **📱 Mobile Companion (`Sonder Mobile`)**
 - Embedded TLS LAN server (`crates/sonder-server`) with QR pairing and mDNS discovery (`_sonder._tcp.`).
-- Android app: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile).
+- Android app: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile) ([Download APK](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases)).
 
 ## ⚡ Quick Demo
 

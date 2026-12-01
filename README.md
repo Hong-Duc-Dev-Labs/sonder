@@ -46,7 +46,7 @@ chứng chứ không chỉ là giả định.
 
 **📱 Ứng dụng di động đồng hành (`Sonder Mobile`)**
 - Máy chủ LAN tích hợp có TLS (`crates/sonder-server`), ghép nối bằng mã QR và tự tìm qua mDNS (`_sonder._tcp.`).
-- Ứng dụng Android: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile).
+- Ứng dụng Android: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile) ([Tải APK](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile/releases)).
 
 ## ⚡ Demo nhanh (CLI & Companion)
 

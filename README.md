@@ -97,6 +97,14 @@ cargo run --release -p sonder-cli -- check ~/Music/album          # Xuất báo 
 cargo run --release -p sonder-cli -- check track.flac --json      # Xuất báo cáo chi tiết dưới dạng JSON
 ```
 
+## Ứng dụng di động đồng hành (Mobile Companion)
+
+Sonder Desktop tích hợp máy chủ truyền phát lossless qua HTTPS trong mạng LAN (`crates/sonder-server`). Ứng dụng Android đồng hành được phát triển ở repository riêng: [Hong-Duc-Dev-Labs/sonder-mobile](https://github.com/Hong-Duc-Dev-Labs/sonder-mobile).
+
+1. Trên Sonder Desktop, mở `Settings → Mobile Streaming` và bật truyền phát thư viện (cổng mặc định `48210`).
+2. Nhấn **Pair Android device** để hiển thị mã QR dùng một lần (hiệu lực 5 phút) kèm dấu vân tay chứng chỉ TLS SHA-256.
+3. Trên ứng dụng di động, quét mã QR (hoặc chọn máy chủ qua mDNS `_sonder._tcp.`) để ghép nối.
+
 ## Kiểm thử và xác thực
 
 ```sh

@@ -5,6 +5,7 @@ import {
   commands,
   events,
   type Album,
+  type MobileServerStatus,
   type NoticeLevel,
   type PlayerSnapshot,
   type Playlist,
@@ -830,6 +831,50 @@ export class AppState {
       if (ok === undefined) return false;
       this.settings = { ...this.settings, outputDevice: id };
       return true;
+    });
+    this.settingsQueue = work.catch(() => {});
+    return work;
+  }
+
+  /**
+   * Toggles the mobile streaming server through the serialized settings queue and syncs
+   * `this.settings.mobileServer` so subsequent `settingsSet` calls never clobber it.
+   */
+  setMobileServerEnabled(enabled: boolean): Promise<MobileServerStatus | undefined> {
+    const work = this.settingsQueue.then(async () => {
+      const status = await this.run(commands.mobileServerSetEnabled(enabled));
+      if (!status) return undefined;
+      this.settings = {
+        ...this.settings,
+        mobileServer: {
+          ...this.settings.mobileServer,
+          enabled: status.enabled,
+          port: status.port,
+        },
+      };
+      return status;
+    });
+    this.settingsQueue = work.catch(() => {});
+    return work;
+  }
+
+  /**
+   * Updates the mobile streaming server port through the serialized settings queue and syncs
+   * `this.settings.mobileServer` so subsequent `settingsSet` calls never clobber it.
+   */
+  setMobileServerPort(port: number): Promise<MobileServerStatus | undefined> {
+    const work = this.settingsQueue.then(async () => {
+      const status = await this.run(commands.mobileServerSetPort(port));
+      if (!status) return undefined;
+      this.settings = {
+        ...this.settings,
+        mobileServer: {
+          ...this.settings.mobileServer,
+          enabled: status.enabled,
+          port: status.port,
+        },
+      };
+      return status;
     });
     this.settingsQueue = work.catch(() => {});
     return work;

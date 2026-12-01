@@ -6,7 +6,9 @@ use tauri::{
     AppHandle, Manager, PhysicalPosition, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     Window, WindowEvent,
 };
+use tauri_specta::Event;
 
+use crate::events::{NoticeEvent, NoticeLevel};
 use crate::state::AppState;
 
 pub const MAIN: &str = "main";
@@ -31,6 +33,16 @@ pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
                     eprintln!("sonder: cannot open the mini player: {err}");
                     let _ = window.show();
                 }
+            } else if mobile_streaming_active(app) {
+                // Keep the app alive while Mobile Streaming is running so active Android
+                // streams are not silently dropped when closing the desktop window.
+                api.prevent_close();
+                let _ = window.minimize();
+                let _ = NoticeEvent {
+                    level: NoticeLevel::Warning,
+                    message: "Sonder minimized to keep Mobile Streaming active. Turn off Mobile Streaming in Settings to close completely.".into(),
+                }
+                .emit(app);
             } else if let Some(mini) = app.get_webview_window(MINI) {
                 // The main window closes for good: a hidden mini player left from an earlier
                 // close must not keep the app alive.
@@ -53,6 +65,14 @@ fn wants_mini<R: Runtime>(app: &AppHandle<R>) -> bool {
     let enabled = crate::state::lock(&state.settings).mini_player;
     let playing = state.snapshot().index.is_some();
     enabled && playing
+}
+
+/// Whether the embedded mobile streaming server is currently running.
+fn mobile_streaming_active<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let Some(state) = app.try_state::<AppState>() else {
+        return false;
+    };
+    crate::state::lock(&state.mobile_server).is_running()
 }
 
 /// Shows the mini player, creating it in the bottom-right corner of the main window's screen

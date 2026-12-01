@@ -13,6 +13,7 @@ mod history;
 mod loudness;
 mod media;
 mod mini;
+mod mobile_server;
 mod quality;
 mod scan;
 mod session;
@@ -138,6 +139,11 @@ fn bindings() -> Builder<tauri::Wry> {
             gdrive::gdrive_cache_stats,
             gdrive::gdrive_set_cache_limit,
             gdrive::gdrive_clear_cache,
+            mobile_server::mobile_server_status,
+            mobile_server::mobile_server_set_enabled,
+            mobile_server::mobile_server_set_port,
+            mobile_server::mobile_server_new_pairing_qr,
+            mobile_server::mobile_server_revoke_device,
         ])
         .events(collect_events![
             events::PlayerStateEvent,
@@ -273,6 +279,8 @@ fn main() {
             if let tauri::RunEvent::Exit = event {
                 let state = app.state::<AppState>();
                 session::capture_and_save(&state);
+                // Stop mobile streaming cleanly (unregisters mDNS within 1s).
+                state.stop_mobile_server();
                 // Release the exclusive device before the process goes away.
                 state.player.stop();
             }

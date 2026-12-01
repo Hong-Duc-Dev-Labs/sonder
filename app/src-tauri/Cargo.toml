@@ -24,6 +24,9 @@ sonder-autoeq.workspace = true
 sonder-quality = { workspace = true, features = ["specta"] }
 sonder-output.workspace = true
 sonder-gdrive.workspace = true
+sonder-server.workspace = true
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+if-addrs = "0.13"
 crossbeam-channel.workspace = true
 thiserror.workspace = true
 tauri = { version = "2.12.5", features = [] }

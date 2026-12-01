@@ -216,6 +216,25 @@ impl From<OutputShareMode> for sonder_engine::ShareMode {
     }
 }
 
+/// Embedded HTTPS lossless streaming server for the Android companion app.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MobileServerSetting {
+    pub enabled: bool,
+    pub port: u16,
+    pub server_name: Option<String>,
+}
+
+impl Default for MobileServerSetting {
+    fn default() -> Self {
+        MobileServerSetting {
+            enabled: false,
+            port: sonder_server::DEFAULT_PORT,
+            server_name: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -274,6 +293,8 @@ pub struct Settings {
     pub dither: bool,
     /// Rate-conversion policy, filter source and headroom.
     pub src: SrcSetting,
+    /// Embedded HTTPS lossless streaming server for mobile companion apps.
+    pub mobile_server: MobileServerSetting,
 }
 
 impl Default for Settings {
@@ -306,6 +327,7 @@ impl Default for Settings {
             leveling_target_lufs: -18.0,
             dither: true,
             src: SrcSetting::default(),
+            mobile_server: MobileServerSetting::default(),
         }
     }
 }
@@ -347,6 +369,14 @@ impl Settings {
         }
         .sanitized()
         .seconds;
+        if self.mobile_server.port < 1024 {
+            self.mobile_server.port = sonder_server::DEFAULT_PORT;
+        }
+        self.mobile_server.server_name = self
+            .mobile_server
+            .server_name
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
         self
     }
 

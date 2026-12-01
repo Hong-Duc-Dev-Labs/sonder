@@ -33,6 +33,10 @@ pub struct AppPaths {
     pub gdrive_tokens: PathBuf,
     /// Progressive Range chunk cache for Google Drive streams.
     pub gdrive_cache: PathBuf,
+    /// SHA-256 digests of paired mobile companion device tokens.
+    pub mobile_tokens: PathBuf,
+    /// Persisted self-signed TLS certificate & key for mobile streaming.
+    pub mobile_cert_dir: PathBuf,
 }
 
 impl AppPaths {
@@ -49,6 +53,8 @@ impl AppPaths {
             gdrive_config: dirs.config_dir().join("gdrive_config.json"),
             gdrive_tokens: dirs.config_dir().join("gdrive_tokens.json"),
             gdrive_cache: dirs.cache_dir().join("gdrive"),
+            mobile_tokens: dirs.config_dir().join("mobile_tokens.json"),
+            mobile_cert_dir: dirs.config_dir().join("mobile_tls"),
         })
     }
 }
@@ -144,6 +150,10 @@ pub struct AppState {
     pub autoeq: Arc<sonder_autoeq::AutoEq>,
     /// Google Drive OAuth, API client, and progressive chunk cache.
     pub gdrive: Arc<crate::gdrive::GdriveService>,
+    /// Live mirror of `settings.lyrics_online` shared with `sonder-server`.
+    pub lyrics_online: Arc<AtomicBool>,
+    /// Embedded HTTPS mobile streaming server lifecycle manager.
+    pub mobile_server: Mutex<crate::mobile_server::MobileServerManager>,
 }
 
 impl AppState {
@@ -175,6 +185,15 @@ impl AppState {
             paths.gdrive_tokens.clone(),
             paths.gdrive_cache.clone(),
         ));
+        let lyrics_online = Arc::new(AtomicBool::new(settings.lyrics_online));
+        // Start sonder-server only AFTER Library::open has completed migrations.
+        let mut mobile_server =
+            crate::mobile_server::MobileServerManager::new(paths.clone(), lyrics_online.clone());
+        if settings.mobile_server.enabled
+            && let Err(err) = mobile_server.start(&settings.mobile_server)
+        {
+            eprintln!("sonder: failed to start mobile streaming server: {err}");
+        }
 
         let mut devices = DeviceList::new(backend());
         let found = devices.list().unwrap_or_default();
@@ -270,6 +289,8 @@ impl AppState {
                 sleep: Mutex::default(),
                 autoeq,
                 gdrive,
+                lyrics_online,
+                mobile_server: Mutex::new(mobile_server),
             },
             events,
         ))
@@ -319,7 +340,14 @@ impl AppState {
             self.store.save(&next)?;
             *settings = next;
         }
+        self.lyrics_online
+            .store(settings.lyrics_online, Ordering::Relaxed);
         Ok(settings.clone())
+    }
+
+    /// Stops the mobile streaming server cleanly within a bounded timeout (unregisters mDNS).
+    pub fn stop_mobile_server(&self) {
+        lock(&self.mobile_server).stop(sonder_server::DEFAULT_SHUTDOWN_TIMEOUT);
     }
 }
 

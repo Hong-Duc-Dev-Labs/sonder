@@ -244,6 +244,11 @@ export const commands = {
 	gdriveCacheStats: () => __TAURI_INVOKE<GdriveCacheStats>("gdrive_cache_stats"),
 	gdriveSetCacheLimit: (maxMb: number) => __TAURI_INVOKE<GdriveCacheStats>("gdrive_set_cache_limit", { maxMb }),
 	gdriveClearCache: () => __TAURI_INVOKE<GdriveCacheStats>("gdrive_clear_cache"),
+	mobileServerStatus: () => __TAURI_INVOKE<MobileServerStatus>("mobile_server_status"),
+	mobileServerSetEnabled: (enabled: boolean) => __TAURI_INVOKE<MobileServerStatus>("mobile_server_set_enabled", { enabled }),
+	mobileServerSetPort: (port: number) => __TAURI_INVOKE<MobileServerStatus>("mobile_server_set_port", { port }),
+	mobileServerNewPairingQr: () => __TAURI_INVOKE<MobilePairingQr>("mobile_server_new_pairing_qr"),
+	mobileServerRevokeDevice: (deviceId: string) => __TAURI_INVOKE<MobileServerStatus>("mobile_server_revoke_device", { deviceId }),
 };
 
 /** Events */
@@ -602,6 +607,45 @@ export type MetadataCandidate = {
 	/**  For `cover_download`. */
 	coverUrl: string | null,
 	thumbUrl: string | null,
+};
+
+/**  Paired mobile device metadata exposed to Desktop Settings (never includes token hashes). */
+export type MobilePairedDevice = {
+	id: string,
+	name: string,
+	createdAt: number,
+	lastUsedAt: number | null,
+};
+
+/**  Newly generated one-time pairing payload and inline SVG QR code. */
+export type MobilePairingQr = {
+	uri: string,
+	svg: string,
+	code: string,
+	host: string,
+	port: number,
+	fingerprint: string,
+	expiresAt: number,
+};
+
+/**  Embedded HTTPS lossless streaming server for the Android companion app. */
+export type MobileServerSetting = {
+	enabled?: boolean,
+	port?: number,
+	serverName?: string | null,
+};
+
+/**  Live status of the embedded mobile streaming HTTPS server. */
+export type MobileServerStatus = {
+	enabled: boolean,
+	running: boolean,
+	port: number,
+	serverName: string,
+	addresses: string[],
+	primaryUrl: string | null,
+	certFingerprint: string | null,
+	devices: MobilePairedDevice[],
+	error: string | null,
 };
 
 /**  Something the user should see once (a skipped track, a lost device). */
@@ -964,6 +1008,8 @@ export type Settings = {
 	dither?: boolean,
 	/**  Rate-conversion policy, filter source and headroom. */
 	src?: SrcSetting,
+	/**  Embedded HTTPS lossless streaming server for mobile companion apps. */
+	mobileServer?: MobileServerSetting,
 };
 
 /**  The stages a track passes through, in processing order. */

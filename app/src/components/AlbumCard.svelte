@@ -109,7 +109,7 @@
     display: block;
     width: 34px;
     height: 34px;
-    border-radius: 4px;
+    border-radius: 0;
     object-fit: cover;
     user-select: none;
   }

@@ -6,6 +6,7 @@
   import { app } from "../lib/app.svelte";
   import { commands } from "../lib/bindings";
   import { t } from "../lib/i18n.svelte";
+  import hiResBadge from "../assets/hi-res-audio.jpg";
   import Cover from "./Cover.svelte";
   import Icon from "./Icon.svelte";
   import RecordAvatar from "./RecordAvatar.svelte";
@@ -39,10 +40,15 @@
       <span class="artist">{album.artist ?? t("common.unknownArtist")}{album.year ? ` · ${album.year}` : ""}</span>
     </span>
     {#if album.isHiRes}
-      <span class="hires-badge" title={t("album.hiResTitle")} aria-hidden="true">
-        <span class="hires-top">Hi-Res</span>
-        <span class="hires-sub">AUDIO</span>
-      </span>
+      <img
+        class="hires-badge"
+        src={hiResBadge}
+        alt=""
+        title={t("album.hiResTitle")}
+        aria-hidden="true"
+        width="34"
+        height="34"
+      />
     {/if}
   </button>
 </div>
@@ -100,32 +106,12 @@
     position: relative;
     z-index: 2;
     flex-shrink: 0;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3px 5px;
+    display: block;
+    width: 34px;
+    height: 34px;
     border-radius: 4px;
-    background: #050506;
-    border: 1px solid rgb(242 201 76 / 0.55);
-    line-height: 1;
+    object-fit: cover;
     user-select: none;
-  }
-  .hires-top {
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: 0.02em;
-    color: #f2c94c;
-  }
-  .hires-sub {
-    margin-top: 2px;
-    padding: 1px 3px;
-    border-radius: 2px;
-    background: #f2c94c;
-    color: #050506;
-    font-size: 7.5px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
   }
   .open::after {
     content: "";

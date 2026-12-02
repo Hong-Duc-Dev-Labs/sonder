@@ -187,7 +187,7 @@
     z-index: 2;
     width: 38px;
     height: 38px;
-    border-radius: 6px;
+    border-radius: 0;
     object-fit: cover;
     pointer-events: none;
     user-select: none;

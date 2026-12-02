@@ -1160,7 +1160,7 @@
     z-index: 2;
     width: 40px;
     height: 40px;
-    border-radius: 6px;
+    border-radius: 0;
     object-fit: cover;
     pointer-events: none;
     user-select: none;
@@ -1172,7 +1172,7 @@
     display: block;
     width: 22px;
     height: 22px;
-    border-radius: 4px;
+    border-radius: 0;
     object-fit: cover;
     user-select: none;
   }

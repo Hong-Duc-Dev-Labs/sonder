@@ -70,3 +70,10 @@ Extend the bundled **Hi·Res AUDIO** tag (`app/src/assets/hi-res-audio.jpg`, add
 - All `file:line` citations verified against current `hongducdev/plan-red-team-review` HEAD (`20aac60`).
 - Cross-phase contract aligned: `QueueItem.is_hi_res: bool` (`dto.rs`) → `QueueItem.isHiRes: boolean` (`bindings.ts`) → `AlbumView.svelte` & `NowPlayingView.svelte` (plus `TurntableStage` / `Stage` dock trace).
 - No source code (`crates/`, `app/src/`) modified during planning.
+
+### Addendum — Sharp Corners (`border-radius: 0`) & Critical Review Check (2026-12-02)
+- **Complete `app/src/` inventory:** Every occurrence of `hi-res-audio.jpg`, `hires-badge`, `hires-cover-tag`, and `hires-inline-tag` in `app/src/` is accounted for across 4 CSS rules in 3 components:
+  - `app/src/components/AlbumCard.svelte` (`.hires-badge`: `border-radius: 4px` → `0`)
+  - `app/src/components/AlbumView.svelte` (`.hires-cover-tag`: `border-radius: 6px` → `0`)
+  - `app/src/components/NowPlayingView.svelte` (`.hires-cover-tag`: `border-radius: 6px` → `0`, `.hires-inline-tag`: `border-radius: 4px` → `0`; used in both stage dock `.dock-title-row` and vinyl `.title-row`)
+- **Clipping check in `NowPlayingView.svelte` `.square-art-box`:** `.square-art-box` has `border-radius: 18px; overflow: hidden;` and `.hires-cover-tag` is positioned at `top: 12px; right: 12px;`. At `(12, 12)` inset from the top-right corner, the badge's sharp outer corner is at distance $\sqrt{(18 - 12)^2 + (18 - 12)^2} = \sqrt{72} \approx 8.49\text{px}$ from the corner arc center `(18, 18)`, which is strictly less than the `18px` radius (`8.49px < 18px`). The sharp top-right corner lies well inside the rounded cover frame and is not clipped.

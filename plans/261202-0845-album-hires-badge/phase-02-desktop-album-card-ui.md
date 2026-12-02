@@ -36,6 +36,12 @@ Render a clean, accessible, truncation-safe **Hi-Res Audio** badge on `AlbumCard
 
 ## Acceptance Criteria
 
-- [ ] `pnpm --dir app check` and `pnpm --dir app test` exit 0.
-- [ ] `AlbumCard` displays the Hi-Res Audio badge only when `album.isHiRes` is `true`, with WCAG AA contrast and accessible labeling.
-- [ ] `AlbumGrid` virtualized rows (`TEXT_HEIGHT = 56`) have zero vertical clipping or overlap, and long titles truncate cleanly at `MIN_CARD = 176px`.
+- [x] `pnpm --dir app check` and `pnpm --dir app test` exit 0.
+- [x] `AlbumCard` displays the Hi-Res Audio badge only when `album.isHiRes` is `true`, with WCAG AA contrast and accessible labeling.
+- [x] `AlbumGrid` virtualized rows (`TEXT_HEIGHT = 56`) have zero vertical clipping or overlap, and long titles truncate cleanly at `MIN_CARD = 176px`.
+
+## Addendum — Exact Image Badge Replacement (2026-12-02)
+
+- **Asset:** Copy the owner-provided JPEG (`447×447`, JPEG header `FF D8 FF`) to `app/src/assets/hi-res-audio.jpg` and import it statically in `app/src/components/AlbumCard.svelte` (never load external `https://encrypted-tbn0.gstatic.com/...` at runtime; `app/src-tauri/tauri.conf.json` `img-src` allows only `'self' data: sonder-art: http://sonder-art.localhost` and Sonder runs offline).
+- **Typecheck:** Verified `app/src/vite-env.d.ts` (`vite/client`) and `app/tsconfig.json` support `.jpg` imports under `pnpm --dir app check`.
+- **Layout & Accessibility:** Render `<img class="hires-badge" src={hiResBadge} alt="" title={t("album.hiResTitle")} aria-hidden="true" width="34" height="34" />` (`width: 34px; height: 34px; flex-shrink: 0; border-radius: 4px; object-fit: cover; position: relative; z-index: 2;`) and remove the unused `.hires-top` / `.hires-sub` CSS. This matches `.meta-text` height (~36px), preserves `AlbumGrid.svelte` `TEXT_HEIGHT = 56` and `MIN_CARD = 176px` truncation, and keeps `.open::after` (`z-index: 1`) + `aria-label={openLabel}` intact.

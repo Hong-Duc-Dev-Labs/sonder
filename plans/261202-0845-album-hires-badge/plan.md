@@ -79,4 +79,13 @@ Surface a **Hi-Res Audio** indicator directly on album cards across Sonder Deskt
 - Frontmatter, phase links, and `file:line` references verified against `crates/sonder-library`, `crates/sonder-server`, `app/src-tauri`, and `app/src`.
 - Cross-phase contract aligned: `AlbumSummary.is_hi_res: bool` → `dto::Album.is_hi_res` (`isHiRes` in `bindings.ts`) & `AlbumDto.is_hi_res` (`isHiRes` in `sonder-server`, local-tracks-only).
 
+## Addendum — Owner-Requested Exact `Hi·Res AUDIO` Image Asset (2026-12-02)
+
+- **Decision:** Replace the CSS-drawn `.hires-badge` (`.hires-top` / `.hires-sub`) in `app/src/components/AlbumCard.svelte` with the exact owner-provided `Hi·Res AUDIO` JPEG (`447×447`, `26,624` bytes) bundled locally at `app/src/assets/hi-res-audio.jpg`.
+- **Critical Review Check:**
+  1. **CSP & Offline Compliance:** External URLs (e.g., `https://encrypted-tbn0.gstatic.com/...`) are blocked at runtime by `app/src-tauri/tauri.conf.json` (`img-src: 'self' data: sonder-art: http://sonder-art.localhost`) and break offline playback. Static Vite import of `app/src/assets/hi-res-audio.jpg` emits a `'self'` asset (or `data:` URI) that satisfies CSP and works offline.
+  2. **TypeScript / Vite Typing:** `app/src/vite-env.d.ts` (`/// <reference types="vite/client" />`) and `app/tsconfig.json` (`"types": ["svelte", "vite/client"]`) type `.jpg` imports as `string`, passing `pnpm --dir app check` cleanly.
+  3. **Virtual Grid Geometry:** `AlbumGrid.svelte` hardcodes `TEXT_HEIGHT = 56` (`margin-top: 12px` + ~36px `.meta-text`). Sizing the `1:1` badge `<img>` at `34px × 34px` (`flex-shrink: 0`) preserves `.open` height and keeps `.title`/`.artist` ellipsis truncation clean at `MIN_CARD = 176px`.
+  4. **Accessibility & Hit Target:** The `<img>` keeps `position: relative; z-index: 2;`, `title={t("album.hiResTitle")}`, `alt=""`, and `aria-hidden="true"` while `.open` retains `aria-label={openLabel}` and `.open::after` (`z-index: 1`) preserves the full-card click target.
+
 <!-- slug: album-hires-badge -->

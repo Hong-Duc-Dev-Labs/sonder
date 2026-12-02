@@ -810,6 +810,7 @@ fn albums_is_hi_res_excludes_gdrive_tracks() {
             .await
             .unwrap();
         assert_eq!(detail["album"]["isHiRes"], false);
+        assert_eq!(detail["tracks"][0]["isHiRes"], false);
     });
 
     handle.stop(Duration::from_secs(1));

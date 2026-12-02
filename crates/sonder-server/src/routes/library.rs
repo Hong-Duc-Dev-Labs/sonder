@@ -62,10 +62,12 @@ pub struct TrackDto {
     pub art_hash: Option<String>,
     pub art_colors: Vec<String>,
     pub is_favorite: bool,
+    pub is_hi_res: bool,
 }
 
 impl From<Track> for TrackDto {
     fn from(t: Track) -> Self {
+        let is_hi_res = sonder_library::is_track_hi_res(&t.audio, t.quality.as_ref());
         Self {
             id: t.id,
             title: t.title,
@@ -83,6 +85,7 @@ impl From<Track> for TrackDto {
             art_hash: t.art,
             art_colors: t.art_colors,
             is_favorite: t.favorite,
+            is_hi_res,
         }
     }
 }

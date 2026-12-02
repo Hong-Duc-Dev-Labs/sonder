@@ -59,7 +59,12 @@ export function durationShort(ms: number): string {
   return m ? t("duration.hoursMinutes", { h, m }) : t("duration.hours", { h });
 }
 
-type TrackFormat = { codec: string; bits: number | null; rate: number };
+type TrackFormat = {
+  codec: string;
+  bits: number | null;
+  rate: number;
+  quality?: { verdict: string } | null;
+};
 
 /** How a track's format reads on a chip: "FLAC 24/96", "DSD64". */
 export function formatLabel(t: TrackFormat): string {
@@ -78,6 +83,7 @@ export function qualitySummary(tracks: TrackFormat[]): string | null {
 }
 
 export function isHiRes(t: TrackFormat): boolean {
+  if (t.quality?.verdict === "fakeHiRes") return false;
   return (t.bits ?? 0) > 16 || t.rate > 48_000 || t.codec === "dsf" || t.codec === "dff";
 }
 

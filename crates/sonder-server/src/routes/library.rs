@@ -12,6 +12,7 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use sonder_library::{
     AlbumSort, AlbumSummary, ArtistSummary, Library, PlaylistSummary, Track, TrackSource,
+    is_track_hi_res,
 };
 
 use crate::AppState;
@@ -99,6 +100,7 @@ pub struct AlbumDto {
     pub art_hash: Option<String>,
     pub art_colors: Vec<String>,
     pub added_at: i64,
+    pub is_hi_res: bool,
 }
 
 impl From<AlbumSummary> for AlbumDto {
@@ -114,6 +116,7 @@ impl From<AlbumSummary> for AlbumDto {
             art_hash: a.art,
             art_colors: a.art_colors,
             added_at: a.added_at,
+            is_hi_res: a.is_hi_res,
         }
     }
 }
@@ -327,18 +330,21 @@ pub(crate) async fn album_detail(State(state): State<AppState>, Path(id): Path<i
         let Some(detail) = lib.album(id)? else {
             return Ok(None);
         };
-        let tracks: Vec<TrackDto> = detail
+        let local_tracks: Vec<Track> = detail
             .tracks
             .into_iter()
             .filter(|t| t.source == TrackSource::Local)
-            .map(TrackDto::from)
             .collect();
-        if tracks.is_empty() {
+        if local_tracks.is_empty() {
             return Ok(None);
         }
         let mut album = AlbumDto::from(detail.album);
-        album.track_count = tracks.len() as u32;
-        album.duration_ms = tracks.iter().map(|t| t.duration_ms).sum();
+        album.track_count = local_tracks.len() as u32;
+        album.duration_ms = local_tracks.iter().map(|t| t.audio.duration_ms).sum();
+        album.is_hi_res = local_tracks
+            .iter()
+            .any(|t| is_track_hi_res(&t.audio, t.quality.as_ref()));
+        let tracks: Vec<TrackDto> = local_tracks.into_iter().map(TrackDto::from).collect();
         Ok(Some(AlbumDetailDto { album, tracks }))
     })
     .await
@@ -535,27 +541,29 @@ pub(crate) async fn search(
 
 fn local_album_stats(
     lib: &Library,
-) -> Result<HashMap<i64, (u32, u64)>, sonder_library::LibraryError> {
-    let mut stats: HashMap<i64, (u32, u64)> = HashMap::new();
+) -> Result<HashMap<i64, (u32, u64, bool)>, sonder_library::LibraryError> {
+    let mut stats: HashMap<i64, (u32, u64, bool)> = HashMap::new();
     for track in lib.tracks()? {
         if track.source != TrackSource::Local {
             continue;
         }
-        let entry = stats.entry(track.album_id).or_insert((0, 0));
+        let entry = stats.entry(track.album_id).or_insert((0, 0, false));
         entry.0 += 1;
         entry.1 += track.audio.duration_ms;
+        entry.2 |= is_track_hi_res(&track.audio, track.quality.as_ref());
     }
     Ok(stats)
 }
 
 fn apply_local_album_stats(
     album: AlbumSummary,
-    stats: &HashMap<i64, (u32, u64)>,
+    stats: &HashMap<i64, (u32, u64, bool)>,
 ) -> Option<AlbumDto> {
-    let &(count, duration_ms) = stats.get(&album.id)?;
+    let &(count, duration_ms, is_hi_res) = stats.get(&album.id)?;
     let mut dto = AlbumDto::from(album);
     dto.track_count = count;
     dto.duration_ms = duration_ms;
+    dto.is_hi_res = is_hi_res;
     Some(dto)
 }
 

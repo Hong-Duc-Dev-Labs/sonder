@@ -123,6 +123,8 @@ export const vi: Record<MessageKey, Message> = {
   "albums.openSettings": "Mở Cài đặt",
   "album.kicker": "Album",
   "album.missing": "Album này không còn trong thư viện.",
+  "album.hiRes": "Hi-Res Audio",
+  "album.hiResTitle": "Hi-Res Audio (âm thanh lossless độ phân giải cao)",
   "artists.filter": "Lọc nghệ sĩ",
   "artists.none": "Chưa có nghệ sĩ nào. Hãy thêm một thư mục nhạc trong Cài đặt.",
   "artists.noMatch": "Không có nghệ sĩ nào khớp với “{filter}”.",

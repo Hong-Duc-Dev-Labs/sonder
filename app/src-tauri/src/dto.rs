@@ -404,6 +404,8 @@ pub struct Album {
     pub art: Option<String>,
     /// The cover's dominant vivid colours (`#rrggbb`), most dominant first; may be empty.
     pub art_colors: Vec<String>,
+    /// True when at least one track is Hi-Res (>16-bit, >48 kHz, or DSD) and not flagged `fakeHiRes`.
+    pub is_hi_res: bool,
 }
 
 impl From<AlbumSummary> for Album {
@@ -418,6 +420,7 @@ impl From<AlbumSummary> for Album {
             duration_ms: a.duration_ms,
             art: a.art,
             art_colors: a.art_colors,
+            is_hi_res: a.is_hi_res,
         }
     }
 }

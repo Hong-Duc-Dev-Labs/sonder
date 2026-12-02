@@ -9,7 +9,7 @@
   import { tick } from "svelte";
   import { app } from "../lib/app.svelte";
   import type { TrackItem } from "../lib/bindings";
-  import { duration, rate } from "../lib/format";
+  import { duration, isHiRes, rate } from "../lib/format";
   import { t } from "../lib/i18n.svelte";
   import { trackDrag } from "../lib/trackDrag.svelte";
   import Cover from "./Cover.svelte";
@@ -125,10 +125,6 @@
     for (const t of tracks) counts.set(key(t), (counts.get(key(t)) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   });
-
-  function isHiRes(t: TrackItem): boolean {
-    return (t.bits ?? 0) > 16 || t.rate > 48_000 || t.codec === "dsf" || t.codec === "dff";
-  }
 
   function discLength(disc: number): string {
     return duration(tracks.filter((t) => (t.discNo ?? 1) === disc).reduce((s, t) => s + t.durationMs, 0));

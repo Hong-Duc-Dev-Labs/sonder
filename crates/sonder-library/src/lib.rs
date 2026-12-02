@@ -48,7 +48,7 @@ pub use playlist::{PlaylistDetail, PlaylistEntry, PlaylistItem, PlaylistSummary}
 pub use quality::{QualityResult, QualitySubject};
 pub use query::{
     AlbumDetail, AlbumSort, AlbumSummary, ArtistDetail, ArtistSummary, Track, TrackQuality,
-    TrackSource,
+    TrackSource, is_track_hi_res,
 };
 pub use scan::{RemoteAudioFile, ScanFailure, ScanProgress, ScanReport};
 pub use schema::SCHEMA_VERSION;

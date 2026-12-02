@@ -123,6 +123,8 @@ export const en = {
   "albums.openSettings": "Open Settings",
   "album.kicker": "Album",
   "album.missing": "This album is no longer in the library.",
+  "album.hiRes": "Hi-Res Audio",
+  "album.hiResTitle": "Hi-Res Audio (lossless high-resolution)",
   "artists.filter": "Filter artists",
   "artists.none": "No artists yet. Add a music folder in Settings.",
   "artists.noMatch": "No artist matches “{filter}”.",

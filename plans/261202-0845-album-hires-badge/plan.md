@@ -1,10 +1,10 @@
 ---
 title: "Album Card Hi-Res Audio Badge"
 description: "Expose album-level Hi-Res status from sonder-library through Tauri/sonder-server DTOs and render a Hi-Res Audio badge on Sonder Desktop album cards."
-status: pending
+status: done
 priority: P2
 effort: "~1 day"
-branch: hongducdev/zander
+branch: hongducdev/implementation-plan-structured-workflow
 tags: [feature, library, dto, sonder-server, ui, desktop]
 blockedBy: []
 blocks: []
@@ -25,22 +25,15 @@ Surface a **Hi-Res Audio** indicator directly on album cards across Sonder Deskt
 | 2 | Expose `isHiRes` on Tauri `Album` (`bindings.ts`) and `sonder-server` `AlbumDto` (respecting `TrackSource::Local` filtering) | P1 |
 | 3 | Render an accessible, truncation-safe Hi-Res Audio badge in `AlbumCard.svelte` aligned with `DESIGN.md` and virtualized `AlbumGrid` geometry | P1 |
 
-## Owner Decision Points (Lock Before Implementation)
+## Owner Decision Points (Locked)
 
-Two product/design choices are parameterized in the phases and must be confirmed by the owner before coding:
-
-1. **Hi-Res Threshold Rule:**
-   - **Option A — Existing Sonder `isHiRes` (`app/src/lib/format.ts:80`, `TrackList.svelte:129`):**
-     `(bits > 16 || rate > 48_000 || codec IN ('dsf', 'dff'))`.
-     Matches `AlbumView` and `TrackList` accent badges (includes 24-bit/44.1–48 kHz studio masters).
-   - **Option B — Strict JAS-aligned Hi-Res (+ optional `fakeHiRes` suppression):**
-     `((bits >= 24 AND rate >= 88_200) OR codec IN ('dsf', 'dff'))` (or `rate >= 96_000`), optionally excluding tracks whose fresh `quality_checks` row (`q.mtime = t.mtime AND q.size = t.size`) has `verdict = 'fakeHiRes'`.
-     Prevents 24/44.1 or upsampled `fakeHiRes` albums from wearing a JAS-style Hi-Res badge, but diverges from `AlbumView`/`TrackList` unless `format.ts:80` is updated together.
-2. **Badge Visual Style & Placement:**
-   - **Style 1 (Classic Gold/Black JAS-style):** `#f2c94c` (`--warn` / gold) on `#000000` with `1px` gold border; high audiophile recognition, slightly outside Cosmic Glass neutral chrome.
-   - **Style 2 (Atmospheric Cosmic Glass):** Uses `DESIGN.md` tokens (`--soft-hover`, `--hairline`, `--ink`, `--r-pill` or subtle `4px` tag), matching `.badge.accent` (`app/src/app.css:516-519`).
-   - **Placement 1 (Inline beside title/artist block below cover):** Preserves `AlbumGrid.svelte:16` `TEXT_HEIGHT = 56`, never obscures cover art or the sliding vinyl hover animation, and keeps long titles truncated cleanly with `min-width: 0`.
-   - **Placement 2 (Cover overlay pill):** Leaves full width for long titles, but covers artwork and requires a dark glass scrim (`rgb(16 16 19 / 0.8)`) over bright covers.
+1. **Hi-Res Threshold Rule (Locked):**
+   - A track qualifies if `(bits > 16 || rate > 48_000 || codec IN ('dsf', 'dff'))` AND its fresh `quality_checks` row (`q.mtime = t.mtime AND q.size = t.size`) is NOT `verdict = 'fakeHiRes'` (unanalyzed tracks with `NULL` verdict qualify).
+   - An album has `is_hi_res = true` if at least one track in the album qualifies (and in `sonder-server`, at least one `TrackSource::Local` track qualifies).
+   - `format.ts` / `TrackList.svelte` / `AlbumView.svelte` stay consistent by suppressing `fakeHiRes` in `isHiRes` (`app/src/lib/format.ts`).
+2. **Badge Visual Style & Placement (Locked):**
+   - **Style:** Gold/Black two-tone **`Hi-Res AUDIO`** micro-badge (`#f2c94c` on `#050506` with subtle gold border).
+   - **Placement:** Inline to the right of the `.meta-text` (`.title` + `.artist`) column inside `AlbumCard.svelte`, keeping `AlbumGrid.svelte` `TEXT_HEIGHT = 56` exact, `min-width: 0` + ellipsis truncation on `.title`/`.artist`, `flex-shrink: 0` on the badge, and clean accessible labeling with `.open::after`.
 
 ## Architecture & Extension Trace
 
@@ -57,13 +50,13 @@ Two product/design choices are parameterized in the phases and must be confirmed
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Phase 1: Library Query, Tauri DTO & sonder-server Contract](./phase-01-backend-and-server-dto.md) | Pending |
-| 2 | [Phase 2: Desktop AlbumCard UI, i18n & Layout Verification](./phase-02-desktop-album-card-ui.md) | Pending |
+| 1 | [Phase 1: Library Query, Tauri DTO & sonder-server Contract](./phase-01-backend-and-server-dto.md) | Done |
+| 2 | [Phase 2: Desktop AlbumCard UI, i18n & Layout Verification](./phase-02-desktop-album-card-ui.md) | Done |
 
 ## Success Criteria
 
-- [ ] `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass (including `sonder-library` mixed-format/DSD/`fakeHiRes` tests, `app/src-tauri` `typescript_bindings_are_up_to_date`, and `sonder-server` integration tests).
-- [ ] `pnpm --dir app check` and `pnpm --dir app test` exit 0.
+- [x] `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass (including `sonder-library` mixed-format/DSD/`fakeHiRes` tests, `app/src-tauri` `typescript_bindings_are_up_to_date`, and `sonder-server` integration tests).
+- [x] `pnpm --dir app check` and `pnpm --dir app test` exit 0.
 - [ ] Visual check across `HomeView`, `AlbumGrid`, and `ArtistView` at `1280px`, `900px`, and `640px` confirms zero horizontal overflow, zero virtual-grid row clipping, and clean title/artist ellipsis truncation.
 
 ## Red Team Review

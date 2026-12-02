@@ -1201,3 +1201,105 @@ fn a_rewrite_that_does_not_read_back_leaves_the_original() {
     assert!(sonder_library::write_file(&path, &edit).is_err());
     assert_eq!(fs::read(&path).unwrap(), before);
 }
+
+#[test]
+fn album_is_hi_res_handles_formats_mixed_albums_fake_hires_and_staleness() {
+    let env = Env::new();
+    let meta = |album: &'static str| Meta {
+        artist: Some("Artist"),
+        album: Some(album),
+        album_artist: Some("Artist"),
+        ..Default::default()
+    };
+    flac(&env.path("cd/01.flac"), 44_100, 16, 2, 1, &meta("CD Only"));
+    flac(&env.path("bit24/01.flac"), 44_100, 24, 2, 1, &meta("24-bit 44.1"));
+    flac(&env.path("rate96/01.flac"), 96_000, 16, 2, 1, &meta("16-bit 96k"));
+    dsf(&env.path("dsd/01.dsf"), DSD64, 1, &meta("DSD Album"));
+
+    let mixed_meta = meta("Mixed Album");
+    flac(&env.path("mixed/01.flac"), 44_100, 16, 2, 1, &mixed_meta);
+    let mixed_hr = env.path("mixed/02.flac");
+    flac(&mixed_hr, 96_000, 24, 2, 1, &mixed_meta);
+
+    let fake_meta = meta("Fake Album");
+    let fake_path = env.path("fake/01.flac");
+    flac(&fake_path, 96_000, 24, 2, 1, &fake_meta);
+
+    let mut lib = env.open();
+    lib.add_root(&env.music, false).unwrap();
+    lib.scan().unwrap();
+
+    fn by_title(lib: &Library, title: &str) -> sonder_library::AlbumSummary {
+        lib.albums(AlbumSort::Title)
+            .unwrap()
+            .into_iter()
+            .find(|a| a.title == title)
+            .unwrap()
+    }
+
+    assert!(!by_title(&lib, "CD Only").is_hi_res);
+    assert!(by_title(&lib, "24-bit 44.1").is_hi_res);
+    assert!(by_title(&lib, "16-bit 96k").is_hi_res);
+    assert!(by_title(&lib, "DSD Album").is_hi_res);
+    assert!(by_title(&lib, "Mixed Album").is_hi_res);
+    assert!(by_title(&lib, "Fake Album").is_hi_res);
+
+    // Flagging the only hi-res track in "Fake Album" as fakeHiRes suppresses the badge.
+    let fake_id = lib.track_id_at(&fake_path).unwrap().unwrap();
+    let subj = lib.quality_subject(fake_id).unwrap().unwrap();
+    lib.save_quality(
+        &subj,
+        &sonder_library::QualityResult {
+            analyzer_version: 1,
+            verdict: "fakeHiRes".into(),
+            confidence: "high".into(),
+            report_json: "{}".into(),
+        },
+    )
+    .unwrap();
+    assert!(!by_title(&lib, "Fake Album").is_hi_res);
+
+    // Flagging the hi-res track in "Mixed Album" as fakeHiRes also suppresses it when no other hi-res track exists.
+    let mixed_hr_id = lib.track_id_at(&mixed_hr).unwrap().unwrap();
+    let mixed_subj = lib.quality_subject(mixed_hr_id).unwrap().unwrap();
+    lib.save_quality(
+        &mixed_subj,
+        &sonder_library::QualityResult {
+            analyzer_version: 1,
+            verdict: "fakeHiRes".into(),
+            confidence: "high".into(),
+            report_json: "{}".into(),
+        },
+    )
+    .unwrap();
+    assert!(!by_title(&lib, "Mixed Album").is_hi_res);
+
+    // Rewriting the file changes its size/mtime, making the cached fakeHiRes check stale.
+    flac(&fake_path, 96_000, 24, 2, 2, &fake_meta);
+    lib.scan().unwrap();
+    assert!(by_title(&lib, "Fake Album").is_hi_res);
+
+    // NULL bits at 48 kHz is not hi-res; NULL bits at 96 kHz is hi-res.
+    let cd_id = by_title(&lib, "CD Only").id;
+    let r96_id = by_title(&lib, "16-bit 96k").id;
+    drop(lib);
+    let conn = rusqlite::Connection::open(&env.db).unwrap();
+    conn.execute("UPDATE tracks SET bits = NULL WHERE album_id IN (?1, ?2)", [cd_id, r96_id])
+        .unwrap();
+    drop(conn);
+    let lib = env.open();
+    let cd_after = lib
+        .albums(AlbumSort::Title)
+        .unwrap()
+        .into_iter()
+        .find(|a| a.id == cd_id)
+        .unwrap();
+    let r96_after = lib
+        .albums(AlbumSort::Title)
+        .unwrap()
+        .into_iter()
+        .find(|a| a.id == r96_id)
+        .unwrap();
+    assert!(!cd_after.is_hi_res);
+    assert!(r96_after.is_hi_res);
+}

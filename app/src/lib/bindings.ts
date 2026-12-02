@@ -289,6 +289,8 @@ export type Album = {
 	art: string | null,
 	/**  The cover's dominant vivid colours (`#rrggbb`), most dominant first; may be empty. */
 	artColors: string[],
+	/**  True when at least one track is Hi-Res (>16-bit, >48 kHz, or DSD) and not flagged `fakeHiRes`. */
+	isHiRes: boolean,
 };
 
 export type AlbumInfo = {

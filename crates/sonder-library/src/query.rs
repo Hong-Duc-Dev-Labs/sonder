@@ -35,6 +35,16 @@ pub struct AlbumSummary {
     pub art_colors: Vec<String>,
     /// Unix seconds.
     pub added_at: i64,
+    /// True when at least one track is Hi-Res (>16-bit, >48 kHz, or DSD) and not flagged `fakeHiRes`.
+    pub is_hi_res: bool,
+}
+
+/// Returns whether a track qualifies as Hi-Res, excluding tracks flagged `fakeHiRes`.
+pub fn is_track_hi_res(audio: &AudioInfo, quality: Option<&TrackQuality>) -> bool {
+    let qualifies =
+        audio.bits.is_some_and(|b| b > 16) || audio.rate > 48_000 || audio.codec.is_dsd();
+    let is_fake = quality.is_some_and(|q| q.verdict == "fakeHiRes");
+    qualifies && !is_fake
 }
 
 /// Where a track's audio bytes live.
@@ -132,10 +142,16 @@ pub struct ArtistDetail {
 
 pub(crate) const ALBUM_SELECT: &str = "
     SELECT a.id, a.title, a.artist, a.artist_id, a.year, count(t.id),
-           coalesce(sum(t.duration_ms), 0), art.hash, a.added_at, art.colors
+           coalesce(sum(t.duration_ms), 0), art.hash, a.added_at, art.colors,
+           coalesce(max(CASE
+               WHEN (coalesce(t.bits, 0) > 16 OR t.rate > 48000 OR t.codec IN ('dsf', 'dff'))
+                    AND coalesce(q.verdict, '') != 'fakeHiRes'
+               THEN 1 ELSE 0
+           END), 0)
     FROM albums a
     JOIN tracks t ON t.album_id = a.id
-    LEFT JOIN art ON art.id = a.art_id";
+    LEFT JOIN art ON art.id = a.art_id
+    LEFT JOIN quality_checks q ON q.path = t.path AND q.mtime = t.mtime AND q.size = t.size";
 
 /// The columns [`track_row`] reads, in order. Further columns may follow them, starting at
 /// index [`TRACK_COLUMN_COUNT`].
@@ -212,6 +228,7 @@ pub(crate) fn album_row(row: &Row) -> rusqlite::Result<AlbumSummary> {
         art: row.get(7)?,
         art_colors: colors(row.get(9)?),
         added_at: row.get(8)?,
+        is_hi_res: row.get::<_, i64>(10)? != 0,
     })
 }
 

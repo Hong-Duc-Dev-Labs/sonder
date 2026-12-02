@@ -17,6 +17,10 @@
     app.morphAlbumId = album.id;
     app.go({ kind: "album", id: album.id });
   }
+  const baseLabel = $derived(
+    album.artist ? t("common.itemBy", { title: album.title, artist: album.artist }) : album.title,
+  );
+  const openLabel = $derived(album.isHiRes ? `${baseLabel}, ${t("album.hiRes")}` : baseLabel);
 </script>
 
 <div class="card">
@@ -29,13 +33,17 @@
       <Icon name="play" size={22} />
     </button>
   </div>
-  <button
-    class="open"
-    onclick={open}
-    aria-label={album.artist ? t("common.itemBy", { title: album.title, artist: album.artist }) : album.title}
-  >
-    <span class="title">{album.title}</span>
-    <span class="artist">{album.artist ?? t("common.unknownArtist")}{album.year ? ` · ${album.year}` : ""}</span>
+  <button class="open" onclick={open} aria-label={openLabel}>
+    <span class="meta-text">
+      <span class="title">{album.title}</span>
+      <span class="artist">{album.artist ?? t("common.unknownArtist")}{album.year ? ` · ${album.year}` : ""}</span>
+    </span>
+    {#if album.isHiRes}
+      <span class="hires-badge" title={t("album.hiResTitle")} aria-hidden="true">
+        <span class="hires-top">Hi-Res</span>
+        <span class="hires-sub">AUDIO</span>
+      </span>
+    {/if}
   </button>
 </div>
 
@@ -74,10 +82,50 @@
   /* The open button's hit area covers the whole card; Play sits above it. */
   .open {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     width: 100%;
     margin-top: 12px;
     text-align: left;
+  }
+  .meta-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .hires-badge {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 5px;
+    border-radius: 4px;
+    background: #050506;
+    border: 1px solid rgb(242 201 76 / 0.55);
+    line-height: 1;
+    user-select: none;
+  }
+  .hires-top {
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 0.02em;
+    color: #f2c94c;
+  }
+  .hires-sub {
+    margin-top: 2px;
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #f2c94c;
+    color: #050506;
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
   }
   .open::after {
     content: "";

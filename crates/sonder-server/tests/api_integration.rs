@@ -692,3 +692,125 @@ fn library_filters_gdrive_and_media_routes_work() {
 
     h.handle.stop(Duration::from_secs(1));
 }
+
+#[test]
+fn albums_is_hi_res_excludes_gdrive_tracks() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("library.db");
+    let art_dir = dir.path().join("art");
+    let tokens_path = dir.path().join("mobile_tokens.json");
+    let cert_dir = dir.path().join("tls");
+    let lyrics_cache_dir = dir.path().join("lyrics_cache");
+    let music_dir = dir.path().join("music");
+    let album_dir = music_dir.join("Mixed Cloud");
+    fs::create_dir_all(&album_dir).unwrap();
+
+    // Local 16-bit / 44.1 kHz WAV track in "Mixed Cloud"
+    let wav_path = album_dir.join("01 - Local CD.wav");
+    write_wav(&wav_path, 2048);
+
+    let mut lib = Library::open(&db_path, &art_dir).unwrap();
+    lib.add_root(&music_dir, false).unwrap();
+    lib.scan().unwrap();
+    let local_album_id = lib.tracks().unwrap()[0].album_id;
+    let local_album_title = lib.tracks().unwrap()[0].album.clone();
+
+    // Add a GDrive 24-bit / 96 kHz track to the exact same album title/grouping
+    lib.add_gdrive_root("folder_mix", "Cloud Drive").unwrap();
+    let remote_file = RemoteAudioFile {
+        virtual_path: PathBuf::from("gdrive://file_hr/02 - Cloud HiRes.flac"),
+        grouping_path: PathBuf::from("gdrive://folder/folder_mix/Mixed Cloud/02 - Cloud HiRes.flac"),
+        remote_file_id: "file_hr".into(),
+        remote_folder_id: "folder_mix".into(),
+        remote_modified_time: 1_700_000_000,
+        remote_size: 123_456,
+    };
+    lib.sync_gdrive_folder(
+        "folder_mix",
+        &[remote_file],
+        &|_| {
+            Ok(FileMeta {
+                tags: TrackTags {
+                    title: Some("Cloud HiRes".into()),
+                    artists: vec!["Cloud Artist".into()],
+                    album: Some(local_album_title.clone()),
+                    album_artists: vec![],
+                    ..Default::default()
+                },
+                audio: AudioInfo {
+                    codec: Codec::Flac,
+                    rate: 96_000,
+                    bits: Some(24),
+                    channels: 2,
+                    duration_ms: 180_000,
+                },
+            })
+        },
+        &|_| {},
+    )
+    .unwrap();
+    drop(lib);
+
+    let handle = ServerHandle::start(ServerConfig {
+        db_path,
+        art_dir,
+        tokens_path,
+        cert_dir,
+        lyrics_cache_dir,
+        port: 0,
+        server_name: "Test".into(),
+        lyrics_online: Arc::new(AtomicBool::new(false)),
+    })
+    .unwrap();
+
+    let client = build_pinned_https_client(handle.cert_pem());
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
+    rt.block_on(async {
+        let code = handle.generate_pairing_code().unwrap().code;
+        let pair: Value = client
+            .post(format!("https://127.0.0.1:{}/api/v1/pair", handle.port()))
+            .json(&serde_json::json!({ "code": code, "deviceName": "Test" }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let auth = format!("Bearer {}", pair["token"].as_str().unwrap());
+
+        let albums: Value = client
+            .get(format!("https://127.0.0.1:{}/api/v1/library/albums", handle.port()))
+            .header(AUTHORIZATION, &auth)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let item = albums["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"] == local_album_id)
+            .unwrap();
+        assert_eq!(item["isHiRes"], false);
+
+        let detail: Value = client
+            .get(format!(
+                "https://127.0.0.1:{}/api/v1/library/albums/{}",
+                handle.port(),
+                local_album_id
+            ))
+            .header(AUTHORIZATION, &auth)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(detail["album"]["isHiRes"], false);
+    });
+
+    handle.stop(Duration::from_secs(1));
+}

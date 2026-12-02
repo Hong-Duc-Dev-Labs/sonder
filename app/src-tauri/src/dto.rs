@@ -489,6 +489,19 @@ pub struct QualityBadge {
     pub confidence: sonder_quality::Confidence,
 }
 
+impl TrackItem {
+    /// Returns whether this track qualifies as Hi-Res and is not flagged `fakeHiRes`.
+    pub fn is_hi_res(&self) -> bool {
+        let qualifies = self.bits.is_some_and(|b| b > 16)
+            || self.rate > 48_000
+            || matches!(self.codec.as_str(), "dsf" | "dff");
+        let is_fake = self
+            .quality
+            .is_some_and(|q| q.verdict == sonder_quality::Verdict::FakeHiRes);
+        qualifies && !is_fake
+    }
+}
+
 impl From<Track> for TrackItem {
     fn from(t: Track) -> Self {
         TrackItem {
@@ -918,6 +931,8 @@ pub struct QueueItem {
     pub art_colors: Vec<String>,
     pub duration_ms: u64,
     pub source: TrackSource,
+    /// True when the track qualifies as Hi-Res (>16-bit, >48 kHz, or DSD) and is not flagged `fakeHiRes`.
+    pub is_hi_res: bool,
 }
 
 impl QueueItem {
@@ -934,6 +949,7 @@ impl QueueItem {
             art_colors: t.art_colors.clone(),
             duration_ms: t.duration_ms,
             source: t.source,
+            is_hi_res: t.is_hi_res(),
         }
     }
 
@@ -964,6 +980,9 @@ impl QueueItem {
             .and_then(|m| m.tags.album.clone())
             .unwrap_or_default();
         let duration_ms = meta.as_ref().map_or(0, |m| m.audio.duration_ms);
+        let is_hi_res = meta
+            .as_ref()
+            .is_some_and(|m| sonder_library::is_track_hi_res(&m.audio, None));
         QueueItem {
             entry_id,
             track_id: 0,
@@ -980,6 +999,7 @@ impl QueueItem {
             } else {
                 TrackSource::Local
             },
+            is_hi_res,
         }
     }
 }
@@ -1194,5 +1214,49 @@ mod tests {
     fn a_stem_with_a_lowercase_suffix_still_names_the_headphone() {
         let path = temp_file("HD 600 parametricEq.txt", AUTOEQ.as_bytes());
         assert_eq!(read_and_clean(&path).unwrap().name, "HD 600");
+    }
+
+    fn sample_track(codec: &str, rate: u32, bits: Option<u32>, verdict: Option<sonder_quality::Verdict>) -> TrackItem {
+        TrackItem {
+            id: 1,
+            path: "/music/test.flac".into(),
+            title: "Test".into(),
+            artist: Some("Artist".into()),
+            album_artist: None,
+            album_id: 10,
+            album: "Album".into(),
+            track_no: Some(1),
+            disc_no: None,
+            year: Some(2024),
+            genre: None,
+            codec: codec.into(),
+            rate,
+            bits,
+            channels: 2,
+            duration_ms: 180_000,
+            art: None,
+            art_colors: Vec::new(),
+            quality: verdict.map(|v| QualityBadge {
+                verdict: v,
+                confidence: sonder_quality::Confidence::High,
+            }),
+            favorite: false,
+            source: TrackSource::Local,
+        }
+    }
+
+    #[test]
+    fn queue_item_is_hi_res_respects_formats_and_fake_hires() {
+        assert!(!QueueItem::new(1, &sample_track("flac", 44_100, Some(16), None)).is_hi_res);
+        assert!(QueueItem::new(2, &sample_track("flac", 44_100, Some(24), None)).is_hi_res);
+        assert!(QueueItem::new(3, &sample_track("flac", 96_000, Some(16), None)).is_hi_res);
+        assert!(QueueItem::new(4, &sample_track("dsf", 2_822_400, Some(1), None)).is_hi_res);
+        assert!(
+            !QueueItem::new(
+                5,
+                &sample_track("flac", 96_000, Some(24), Some(sonder_quality::Verdict::FakeHiRes))
+            )
+            .is_hi_res
+        );
     }
 }

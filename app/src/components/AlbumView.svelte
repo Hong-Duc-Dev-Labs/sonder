@@ -4,6 +4,7 @@
   import { durationShort, isHiRes, plural, qualitySummary, shuffled } from "../lib/format";
   import { t } from "../lib/i18n.svelte";
   import { fadeQuick } from "../lib/transitions";
+  import hiResBadge from "../assets/hi-res-audio.jpg";
   import BlurredArt from "./BlurredArt.svelte";
   import Cover from "./Cover.svelte";
   import FrostFade from "./FrostFade.svelte";
@@ -17,7 +18,11 @@
   // The clicked card's summary draws the header at once (and lets its cover morph in).
   let header = $derived(info?.album ?? (info === undefined ? app.albumPreview.get(id) : undefined));
   let quality = $derived(info ? qualitySummary(info.tracks) : null);
-  let hiRes = $derived(info ? info.tracks.some(isHiRes) : false);
+  let hiRes = $derived(
+    info
+      ? info.tracks.some((tr) => isHiRes({ ...tr, quality: app.qualityOf(tr) }))
+      : (header?.isHiRes ?? false),
+  );
   let genre = $derived(info?.tracks.find((t) => t.genre)?.genre ?? null);
 
   $effect(() => {
@@ -62,6 +67,17 @@
           <span class="record"><RecordAvatar art={album.art} label={0.36} /></span>
           <div class="art" style:view-transition-name={app.morphAlbumId === album.id ? "album-art" : undefined}>
             <Cover hash={album.art} size={1000} alt={album.title} />
+            {#if hiRes}
+              <img
+                class="hires-cover-tag"
+                src={hiResBadge}
+                alt=""
+                title={t("album.hiResTitle")}
+                aria-hidden="true"
+                width="38"
+                height="38"
+              />
+            {/if}
           </div>
         </div>
         <div class="meta">
@@ -163,6 +179,19 @@
   .art :global(.cover) {
     border-radius: var(--r-lg);
     box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+  }
+  .hires-cover-tag {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.55);
   }
   .meta {
     display: flex;

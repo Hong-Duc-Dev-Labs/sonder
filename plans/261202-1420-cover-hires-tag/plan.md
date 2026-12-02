@@ -1,7 +1,7 @@
 ---
 title: "Cover Hi-Res Audio Tag (AlbumView & NowPlayingView)"
 description: "Propagate per-track Hi-Res status onto QueueItem and display the bundled Hi·Res AUDIO tag on AlbumView and NowPlayingView without breaking cover morphs, DiscFlight, or vinyl/stage modes."
-status: pending
+status: done
 priority: P2
 effort: "~0.5 day"
 branch: hongducdev/plan-red-team-review
@@ -17,7 +17,9 @@ created: 2026-12-02
 
 Extend the bundled **Hi·Res AUDIO** tag (`app/src/assets/hi-res-audio.jpg`, added in `20aac60`) from `AlbumCard` into `AlbumView` (`app/src/components/AlbumView.svelte`) and `NowPlayingView` (`app/src/components/NowPlayingView.svelte`), backed by an authoritative `isHiRes` field on `QueueItem` (`app/src-tauri/src/dto.rs`) with `fakeHiRes` suppression and live `QualityCheckedEvent` reactivity.
 
-## Owner Decision Points (Pending Selection Before Implementation)
+## Owner Decision Points (Locked: Option C — Hybrid)
+
+> **Locked by Owner:** **Option C (Hybrid)** — Top-right cover corner (`top: 12px; right: 12px;`) using `app/src/assets/hi-res-audio.jpg` inside `AlbumView.svelte` `.art` and `NowPlayingView.svelte` `.square-art-box` (square cover mode), plus inline `22px × 22px` `hi-res-audio.jpg` tag inside `NowPlayingView.svelte` `.title-row` when `coverStyle === "vinyl"` and inside `.dock-title-row` when in Stage mode (`activeTab === "stage"`).
 
 | Option | `AlbumView.svelte` | `NowPlayingView.svelte` (Square) | `NowPlayingView.svelte` (Vinyl / Stage) | Trade-off |
 |---|---|---|---|---|
@@ -39,8 +41,8 @@ Extend the bundled **Hi·Res AUDIO** tag (`app/src/assets/hi-res-audio.jpg`, add
 
 | # | Phase | Status |
 |---|---|---|
-| 1 | [Phase 1: QueueItem Hi-Res State & Bindings](./phase-01-queue-hires-state.md) | Pending |
-| 2 | [Phase 2: AlbumView & NowPlayingView Hi-Res Tag UI](./phase-02-album-and-now-playing-ui.md) | Pending |
+| 1 | [Phase 1: QueueItem Hi-Res State & Bindings](./phase-01-queue-hires-state.md) | Done |
+| 2 | [Phase 2: AlbumView & NowPlayingView Hi-Res Tag UI](./phase-02-album-and-now-playing-ui.md) | Done |
 
 ## Success Criteria
 

@@ -909,6 +909,8 @@ export type QueueItem = {
 	artColors: string[],
 	durationMs: number,
 	source: TrackSource,
+	/**  True when the track qualifies as Hi-Res (>16-bit, >48 kHz, or DSD) and is not flagged `fakeHiRes`. */
+	isHiRes: boolean,
 };
 
 export type RecentPlayItem = {

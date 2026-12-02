@@ -11,6 +11,7 @@
   import { isBitPerfect, outputLabel } from "../lib/format";
   import { t } from "../lib/i18n.svelte";
   import { reducedMotion } from "../lib/motion";
+  import hiResBadge from "../assets/hi-res-audio.jpg";
   import Cover from "./Cover.svelte";
   import FormatBadges from "./FormatBadges.svelte";
   import Icon from "./Icon.svelte";
@@ -39,6 +40,20 @@
     if (!src || !item) return null;
     const khz = src.rate / 1000;
     return `${src.bits}/${Number.isInteger(khz) ? khz : khz.toFixed(1)}`;
+  });
+
+  let npHiRes = $derived.by(() => {
+    if (!item) return false;
+    if (item.trackId > 0 && app.qualityBadges[item.trackId]?.verdict === "fakeHiRes") {
+      return false;
+    }
+    if (item.isHiRes) return true;
+    if (item.trackId === 0) {
+      const src = app.player.source;
+      if (src && (src.bits > 16 || src.rate > 48_000)) return true;
+      if (path?.mode === "dop" || path?.mode === "nativeDsd") return true;
+    }
+    return false;
   });
 
   // Active tab for the view: defaults to Lyrics or Stage based on user setting
@@ -589,6 +604,17 @@
           <div class="dock-text">
             <div class="dock-title-row">
               <span class="dock-title" title={item?.title}>{item?.title ?? ""}</span>
+              {#if npHiRes}
+                <img
+                  class="hires-inline-tag"
+                  src={hiResBadge}
+                  alt=""
+                  title={t("album.hiResTitle")}
+                  aria-hidden="true"
+                  width="22"
+                  height="22"
+                />
+              {/if}
               {#if codec}<span class="codec-chip">{codec}</span>{/if}
             </div>
             {#if item}
@@ -683,6 +709,17 @@
               class:landing={app.flight?.target === "stage" && !app.flight.landed}
             >
               <Cover hash={item?.art} size={1000} alt={item?.album ?? ""} />
+              {#if npHiRes}
+                <img
+                  class="hires-cover-tag"
+                  src={hiResBadge}
+                  alt=""
+                  title={t("album.hiResTitle")}
+                  aria-hidden="true"
+                  width="40"
+                  height="40"
+                />
+              {/if}
             </div>
           {/if}
         </div>
@@ -690,6 +727,17 @@
         <div class="meta-section">
           <div class="title-row">
             <h1 class="track-title" title={item?.title}>{item?.title ?? t("common.nothingPlaying")}</h1>
+            {#if coverStyle === "vinyl" && npHiRes}
+              <img
+                class="hires-inline-tag"
+                src={hiResBadge}
+                alt=""
+                title={t("album.hiResTitle")}
+                aria-hidden="true"
+                width="22"
+                height="22"
+              />
+            {/if}
             {#if codec}
               <span class="codec-chip">{codec}</span>
             {/if}
@@ -1096,12 +1144,37 @@
   }
 
   .square-art-box {
+    position: relative;
     width: 100%;
     aspect-ratio: 1;
     max-width: min(460px, 50vh);
     border-radius: 18px;
     overflow: hidden;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  .hires-cover-tag {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.55);
+  }
+
+  .hires-inline-tag {
+    flex-shrink: 0;
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    object-fit: cover;
+    user-select: none;
   }
 
   .square-art-box.landing,
